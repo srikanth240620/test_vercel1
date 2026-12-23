@@ -1,0 +1,478 @@
+<!doctype html>
+<html lang="en" data-bs-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <title>Free Image to Text Converter Online | Textify OCR</title>
+  <meta name="description" content="Extract editable text from JPG, PNG, WEBP and BMP images for free. OCR runs in your browser in English, Tamil, Hindi, French, German and Spanish. No sign-up.">
+  <meta name="robots" content="index, follow">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+
+  <!-- TODO before launch: replace https://www.example.com/ with your real domain (4 places in this file). -->
+  <link rel="canonical" href="https://www.example.com/">
+
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Textify OCR">
+  <meta property="og:title" content="Free Image to Text Converter Online | Textify OCR">
+  <meta property="og:description" content="Turn images into editable text in your browser. Free, no registration, and your images never leave your device.">
+  <meta property="og:url" content="https://www.example.com/">
+  <meta property="og:locale" content="en_US">
+  <!-- Add a 1200x630 share image, then uncomment:
+  <meta property="og:image" content="https://www.example.com/og-image.png">
+  <meta property="og:image:alt" content="Textify OCR image to text converter">
+  <meta name="twitter:card" content="summary_large_image"> -->
+  <meta name="twitter:card" content="summary">
+
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop stop-color='%232f5bff'/%3E%3Cstop offset='1' stop-color='%237c3aed'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='9' fill='url(%23g)'/%3E%3Cpath d='M10 10.5h12M16 10.5v12' stroke='%23fff' stroke-width='3.2' stroke-linecap='round'/%3E%3C/svg%3E">
+
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="preload" as="font" type="font/woff2" crossorigin href="https://cdn.jsdelivr.net/npm/@fontsource-variable/figtree@5.3.1/files/figtree-latin-wght-normal.woff2">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css" integrity="sha256-nKrJd6CvDCIpq9OX7uM0WJnEAg2ioaC3EcHMVD/jcZ0=" crossorigin="anonymous">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.2/font/bootstrap-icons.min.css" integrity="sha256-ecmcGh4Ok3+AilgWVyi37QCADwLvXvz80Q3+cUZOZ10=" crossorigin="anonymous">
+  <link rel="stylesheet" href="style.css">
+
+  <!-- script.js is deliberately not deferred: its first lines set the theme and reserve ad space
+       before the first paint. Everything else in it waits for DOMContentLoaded.
+       Tesseract.js, jsPDF and docx are loaded by script.js only when they are needed. -->
+  <script src="script.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js" integrity="sha256-StKtMKffH6CmFcTP6xrv++kgGajf8CYsmUZKy9Vtylw=" crossorigin="anonymous"></script>
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebApplication",
+        "name": "Textify OCR",
+        "url": "https://www.example.com/",
+        "applicationCategory": "UtilitiesApplication",
+        "operatingSystem": "Any",
+        "browserRequirements": "Requires JavaScript and WebAssembly",
+        "description": "Browser-based OCR tool that converts images into editable text.",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          { "@type": "Question", "name": "Is this image-to-text converter free?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. Every available tool on Textify OCR is free to use, with no limit on the number of images you convert." } },
+          { "@type": "Question", "name": "Do I need to register?", "acceptedAnswer": { "@type": "Answer", "text": "No. There are no accounts. Open the page, add an image and extract the text." } },
+          { "@type": "Question", "name": "Which image formats are supported?", "acceptedAnswer": { "@type": "Answer", "text": "JPG, JPEG, PNG, WEBP and BMP images up to 10 MB each." } },
+          { "@type": "Question", "name": "Does it support Tamil?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. Choose Tamil in the language list before extracting. For pages that mix Tamil and English, keep the option to also read English switched on." } },
+          { "@type": "Question", "name": "Can I download extracted text?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. You can copy the text or download it as a TXT, PDF or DOCX file. Any edits you make are included." } },
+          { "@type": "Question", "name": "Are uploaded images stored?", "acceptedAnswer": { "@type": "Answer", "text": "No. Your image is read by your own browser and is never sent to a server. It is released from memory when you remove it or close the page." } },
+          { "@type": "Question", "name": "Does it work on mobile?", "acceptedAnswer": { "@type": "Answer", "text": "Yes, in current versions of Chrome, Safari, Edge and Firefox. Large images take longer on a phone than on a computer." } }
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+<a class="skip-link" href="#tool">Skip to the converter</a>
+
+<!-- ============ HEADER ============ -->
+<header class="site-header sticky-top">
+  <nav class="navbar navbar-expand-lg" aria-label="Main">
+    <div class="container">
+      <a class="navbar-brand brand" href="#home">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span>Textify <b>OCR</b></span>
+      </a>
+
+      <button id="themeToggle" class="icon-btn order-lg-last ms-auto ms-lg-3" type="button" aria-label="Switch to dark mode">
+        <i class="bi bi-moon-stars" aria-hidden="true"></i>
+      </button>
+      <button class="navbar-toggler icon-btn ms-2" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav" aria-controls="mainNav" aria-expanded="false" aria-label="Toggle navigation menu">
+        <i class="bi bi-list" aria-hidden="true"></i>
+      </button>
+
+      <div class="collapse navbar-collapse" id="mainNav">
+        <ul class="navbar-nav ms-auto">
+          <li class="nav-item"><a class="nav-link" href="#home">Home</a></li>
+          <li class="nav-item"><a class="nav-link" href="#tool" data-preset="image">Image to Text</a></li>
+          <li class="nav-item"><a class="nav-link" href="#pdf-to-text">PDF to Text <span class="soon">Soon</span></a></li>
+          <li class="nav-item"><a class="nav-link" href="#tools">All Tools</a></li>
+          <li class="nav-item"><a class="nav-link" href="#about">About Us</a></li>
+          <li class="nav-item"><a class="nav-link" href="#contact">Contact</a></li>
+        </ul>
+      </div>
+    </div>
+  </nav>
+</header>
+
+<main>
+  <aside class="ad-slot ad-slot--banner" data-ad-slot="header" aria-label="Advertisement"></aside>
+
+  <!-- ============ HERO ============ -->
+  <section id="home" class="hero">
+    <div class="container">
+      <div class="row align-items-center gy-5">
+        <div class="col-lg-7">
+          <h1>Free <span class="ocr-box">Image to Text</span> Converter Online</h1>
+          <p class="lead">Extract text from images instantly using our free OCR technology. Upload your image and convert it into editable text in seconds.</p>
+          <div class="d-flex flex-wrap gap-3">
+            <a class="btn btn-brand btn-lg" href="#tool" data-preset="image">Convert Image to Text</a>
+            <a class="btn btn-quiet btn-lg" href="#tools">Explore Tools</a>
+          </div>
+          <ul class="trust">
+            <li><i class="bi bi-infinity" aria-hidden="true"></i>Free Forever</li>
+            <li><i class="bi bi-person-check" aria-hidden="true"></i>No Registration</li>
+            <li><i class="bi bi-shield-lock" aria-hidden="true"></i>Secure Processing</li>
+          </ul>
+        </div>
+
+        <!-- Decorative: "hello" in each supported language, outlined the way an OCR engine sees it -->
+        <div class="col-lg-5" aria-hidden="true">
+          <div class="scan-sheet">
+            <span class="word w1" data-code="eng">Hello</span>
+            <span class="word w2" data-code="tam" lang="ta">வணக்கம்</span>
+            <span class="word w3" data-code="hin" lang="hi">नमस्ते</span>
+            <span class="word w4" data-code="fra" lang="fr">Bonjour</span>
+            <span class="word w5" data-code="deu" lang="de">Guten Tag</span>
+            <span class="word w6" data-code="spa" lang="es">Hola</span>
+            <span class="scan-line"></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <aside class="ad-slot" data-ad-slot="belowHero" aria-label="Advertisement"></aside>
+
+  <!-- ============ CONVERTER ============ -->
+  <section id="tool" class="section tool-section" aria-labelledby="toolTitle">
+    <div class="container">
+      <div class="section-head">
+        <h2 id="toolTitle">Image to Text</h2>
+        <p id="toolSubtitle">Add an image, choose its language, and edit the result before you save it.</p>
+      </div>
+
+      <noscript><div class="alert alert-warning">This converter runs in your browser and needs JavaScript. Please enable it and reload the page.</div></noscript>
+
+      <div class="workspace">
+        <!-- Source -->
+        <div class="pane pane-source">
+          <input id="fileInput" class="visually-hidden" type="file" tabindex="-1" aria-hidden="true" accept=".jpg,.jpeg,.png,.webp,.bmp,image/jpeg,image/png,image/webp,image/bmp">
+
+          <div id="dropzone" class="dropzone">
+            <i class="bi bi-image dropzone-icon" aria-hidden="true"></i>
+            <p class="dropzone-title">Drop an image here</p>
+            <p class="dropzone-sub">or paste one from your clipboard</p>
+            <button id="browseBtn" class="btn btn-brand" type="button">Browse files</button>
+            <p class="dropzone-hint" id="formatHint">JPG, JPEG, PNG, WEBP or BMP, up to 10 MB</p>
+            <button id="sampleBtn" class="btn btn-link btn-sm" type="button">No image handy? Try a sample</button>
+          </div>
+
+          <div id="previewPanel" hidden>
+            <div class="preview-frame"><img id="previewImg" alt="Preview of the image you selected"></div>
+            <div class="file-row">
+              <div class="file-meta">
+                <strong id="fileName"></strong>
+                <span id="fileInfo"></span>
+              </div>
+              <div class="file-actions">
+                <button id="replaceBtn" class="btn btn-quiet btn-sm" type="button"><i class="bi bi-arrow-repeat" aria-hidden="true"></i> Replace</button>
+                <button id="removeBtn" class="btn btn-quiet btn-sm" type="button"><i class="bi bi-trash3" aria-hidden="true"></i> Remove</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="errorBox" class="notice notice-error" role="alert" hidden>
+            <i class="bi bi-exclamation-circle" aria-hidden="true"></i><span id="errorText"></span>
+          </div>
+
+          <div class="controls">
+            <div class="lang-field">
+              <label class="form-label" for="langSelect">Language in the image</label>
+              <select id="langSelect" class="form-select">
+                <option value="eng">English</option>
+                <option value="tam">Tamil (தமிழ்)</option>
+                <option value="hin">Hindi (हिन्दी)</option>
+                <option value="fra">French (Français)</option>
+                <option value="deu">German (Deutsch)</option>
+                <option value="spa">Spanish (Español)</option>
+              </select>
+            </div>
+            <button id="extractBtn" class="btn btn-brand extract-btn" type="button" disabled>
+              <span id="extractSpinner" class="spinner-border spinner-border-sm" aria-hidden="true" hidden></span>
+              <span id="extractLabel">Extract Text</span>
+            </button>
+          </div>
+          <div id="mixedRow" class="form-check form-switch mixed-row" hidden>
+            <input class="form-check-input" type="checkbox" role="switch" id="mixedEnglish" checked>
+            <label class="form-check-label" for="mixedEnglish">Also read English words in this image</label>
+          </div>
+
+          <div id="progressPanel" class="progress-panel" hidden>
+            <div class="d-flex justify-content-between align-items-baseline gap-3">
+              <span id="statusText" role="status">Starting…</span>
+              <strong id="progressPct">0%</strong>
+            </div>
+            <div class="progress" role="progressbar" aria-label="Text extraction progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progressBar">
+              <div class="progress-bar"></div>
+            </div>
+            <button id="cancelBtn" class="btn btn-link btn-sm" type="button">Cancel</button>
+          </div>
+        </div>
+
+        <!-- Result -->
+        <div class="pane pane-result">
+          <div class="result-head">
+            <h3 id="resultTitle">Extracted text</h3>
+            <dl class="counts" aria-label="Text statistics">
+              <div><dd id="wordCount">0</dd><dt>words</dt></div>
+              <div><dd id="charCount">0</dd><dt>characters</dt></div>
+              <div><dd id="lineCount">0</dd><dt>lines</dt></div>
+            </dl>
+          </div>
+          <textarea id="output" class="form-control" aria-labelledby="resultTitle" spellcheck="false" autocomplete="off" dir="auto" placeholder="Your text will appear here. You can edit it before copying or downloading."></textarea>
+          <div class="result-actions">
+            <button id="copyBtn" class="btn btn-brand" type="button" disabled><i class="bi bi-copy" aria-hidden="true"></i> Copy Text</button>
+            <button id="txtBtn" class="btn btn-quiet" type="button" disabled><i class="bi bi-filetype-txt" aria-hidden="true"></i> Download TXT</button>
+            <button id="pdfBtn" class="btn btn-quiet" type="button" disabled><i class="bi bi-filetype-pdf" aria-hidden="true"></i> Download PDF</button>
+            <button id="docxBtn" class="btn btn-quiet" type="button" disabled><i class="bi bi-filetype-docx" aria-hidden="true"></i> Download DOCX</button>
+            <button id="clearBtn" class="btn btn-quiet" type="button" disabled><i class="bi bi-eraser" aria-hidden="true"></i> Clear Text</button>
+          </div>
+        </div>
+      </div>
+
+      <p class="tool-note"><i class="bi bi-shield-check" aria-hidden="true"></i> Your image is read on this device and is not uploaded. Accuracy depends on image quality, so check the result against the original.</p>
+    </div>
+  </section>
+
+  <aside class="ad-slot" data-ad-slot="belowResult" aria-label="Advertisement"></aside>
+
+  <!-- ============ TOOLS ============ -->
+  <section id="tools" class="section section-tint" aria-labelledby="toolsTitle">
+    <div class="container">
+      <div class="section-head">
+        <h2 id="toolsTitle">All tools</h2>
+        <p>Each card opens the converter already set up for that job.</p>
+      </div>
+      <ul class="tool-grid">
+        <li><a class="tool-card" href="#tool" data-preset="image">
+          <i class="bi bi-file-earmark-image" aria-hidden="true"></i><h3>Image to Text</h3><p>Read text from any supported image, in six languages.</p></a></li>
+        <li><a class="tool-card" href="#tool" data-preset="jpg">
+          <i class="bi bi-filetype-jpg" aria-hidden="true"></i><h3>JPG to Text</h3><p>For camera photos and scans saved as JPG or JPEG.</p></a></li>
+        <li><a class="tool-card" href="#tool" data-preset="png">
+          <i class="bi bi-filetype-png" aria-hidden="true"></i><h3>PNG to Text</h3><p>For graphics and exports, including transparent PNGs.</p></a></li>
+        <li><a class="tool-card" href="#tool" data-preset="screenshot">
+          <i class="bi bi-window" aria-hidden="true"></i><h3>Screenshot to Text</h3><p>Paste a screenshot straight from your clipboard.</p></a></li>
+        <li><a class="tool-card" href="#tool" data-preset="tamil">
+          <span class="glyph" lang="ta" aria-hidden="true">அ</span><h3>Tamil Image to Text</h3><p>Reads printed Tamil, with or without English beside it.</p></a></li>
+        <li><a class="tool-card" href="#tool" data-preset="hindi">
+          <span class="glyph" lang="hi" aria-hidden="true">अ</span><h3>Hindi Image to Text</h3><p>Reads printed Devanagari, with or without English.</p></a></li>
+        <li><div class="tool-card is-soon" id="pdf-to-text" tabindex="-1">
+          <i class="bi bi-file-earmark-pdf" aria-hidden="true"></i><h3>PDF to Text <span class="soon">Coming soon</span></h3><p>Pull text out of PDF files and scanned pages.</p></div></li>
+        <li><div class="tool-card is-soon" id="image-compressor">
+          <i class="bi bi-file-zip" aria-hidden="true"></i><h3>Image Compressor <span class="soon">Coming soon</span></h3><p>Make image files smaller without leaving the browser.</p></div></li>
+      </ul>
+    </div>
+  </section>
+
+  <aside class="ad-slot" data-ad-slot="betweenTools" aria-label="Advertisement"></aside>
+
+  <!-- ============ HOW IT WORKS ============ -->
+  <section id="how" class="section" aria-labelledby="howTitle">
+    <div class="container">
+      <div class="section-head"><h2 id="howTitle">How it works</h2></div>
+      <ol class="steps">
+        <li><i class="bi bi-cloud-arrow-up" aria-hidden="true"></i><h3>Upload your image</h3><p>Drag it in, browse for it, or paste it. It opens in your browser only.</p></li>
+        <li><i class="bi bi-translate" aria-hidden="true"></i><h3>Select your language and extract text</h3><p>Match the language to the image, then press Extract Text and watch the progress.</p></li>
+        <li><i class="bi bi-download" aria-hidden="true"></i><h3>Copy or download your extracted text</h3><p>Fix anything that was misread, then copy it or save a TXT, PDF or DOCX file.</p></li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- ============ GUIDE ============ -->
+  <section id="guide" class="section section-tint" aria-labelledby="guideTitle">
+    <div class="container">
+      <div class="section-head"><h2 id="guideTitle">A short guide to image to text conversion</h2></div>
+      <div class="guide">
+        <article>
+          <h3>What is OCR?</h3>
+          <p>OCR stands for optical character recognition. A photo of a page is only a grid of coloured dots to a computer: you can see the words, but you can't select, search or edit them. OCR software finds the lines of text in that grid, compares the shapes with the writing system it was trained on, and gives you back real characters.</p>
+          <p>Textify OCR uses Tesseract, a long-established open-source OCR engine, compiled to run inside a web browser.</p>
+        </article>
+
+        <article>
+          <h3>How to convert an image to text</h3>
+          <p>Add your image, pick the language it is written in, and press Extract Text. The language matters, because each one has its own recognition model. The first time you use a language, its data is downloaded (about 1 to 3 MB) and your browser usually keeps it for next time.</p>
+          <p>For the best result:</p>
+          <ul>
+            <li>Use a sharp image. If you have to squint at the letters, the engine will struggle too.</li>
+            <li>Photograph pages straight on, in even light, without shadows across the text.</li>
+            <li>Crop away backgrounds, borders and pictures you don't need.</li>
+            <li>Turn sideways photos the right way up first.</li>
+          </ul>
+          <p>Printed text works well. Handwriting, decorative fonts and text over busy photos often don't.</p>
+        </article>
+
+        <article>
+          <h3>Supported image formats</h3>
+          <div class="table-responsive">
+            <table class="table formats">
+              <thead><tr><th scope="col">Format</th><th scope="col">Usually used for</th><th scope="col">Tip for OCR</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">JPG, JPEG</th><td>Camera photos, scans</td><td>Avoid heavy compression, which blurs letter edges</td></tr>
+                <tr><th scope="row">PNG</th><td>Screenshots, graphics</td><td>Keeps edges crisp, so it is often the best choice</td></tr>
+                <tr><th scope="row">WEBP</th><td>Images saved from websites</td><td>Save the largest version available</td></tr>
+                <tr><th scope="row">BMP</th><td>Older scanners and Windows apps</td><td>Files are large; convert to PNG if over 10 MB</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </article>
+
+        <article>
+          <h3>Benefits of online OCR</h3>
+          <ul>
+            <li><b>Less retyping.</b> Correcting a few words is quicker than typing a page from scratch.</li>
+            <li><b>Searchable notes.</b> Text from receipts, slides and book pages can be found again later.</li>
+            <li><b>Nothing to install.</b> The same page works on a phone, a tablet or a borrowed computer.</li>
+            <li><b>Private by design.</b> Many online converters upload your file. Here the reading happens on your own device.</li>
+          </ul>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ FAQ ============ -->
+  <section id="faq" class="section" aria-labelledby="faqTitle">
+    <div class="container narrow">
+      <div class="section-head"><h2 id="faqTitle">Frequently asked questions</h2></div>
+      <div class="accordion" id="faqList">
+        <div class="accordion-item">
+          <h3 class="accordion-header"><button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#faq1" aria-expanded="true" aria-controls="faq1">Is this image-to-text converter free?</button></h3>
+          <div id="faq1" class="accordion-collapse collapse show" data-bs-parent="#faqList"><div class="accordion-body">Yes. Every available tool on Textify OCR is free to use, with no limit on the number of images you convert.</div></div>
+        </div>
+        <div class="accordion-item">
+          <h3 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq2" aria-expanded="false" aria-controls="faq2">Do I need to register?</button></h3>
+          <div id="faq2" class="accordion-collapse collapse" data-bs-parent="#faqList"><div class="accordion-body">No. There are no accounts. Open the page, add an image and extract the text.</div></div>
+        </div>
+        <div class="accordion-item">
+          <h3 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq3" aria-expanded="false" aria-controls="faq3">Which image formats are supported?</button></h3>
+          <div id="faq3" class="accordion-collapse collapse" data-bs-parent="#faqList"><div class="accordion-body">JPG, JPEG, PNG, WEBP and BMP images up to 10 MB each.</div></div>
+        </div>
+        <div class="accordion-item">
+          <h3 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq4" aria-expanded="false" aria-controls="faq4">Does it support Tamil?</button></h3>
+          <div id="faq4" class="accordion-collapse collapse" data-bs-parent="#faqList"><div class="accordion-body">Yes. Choose Tamil in the language list before extracting. For pages that mix Tamil and English, keep the option to also read English switched on.</div></div>
+        </div>
+        <div class="accordion-item">
+          <h3 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq5" aria-expanded="false" aria-controls="faq5">Can I download extracted text?</button></h3>
+          <div id="faq5" class="accordion-collapse collapse" data-bs-parent="#faqList"><div class="accordion-body">Yes. You can copy the text or download it as a TXT, PDF or DOCX file. Any edits you make are included. Tamil and Hindi PDFs are saved as page images so the letters display correctly; choose TXT or DOCX if you need to edit that text later.</div></div>
+        </div>
+        <div class="accordion-item">
+          <h3 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq6" aria-expanded="false" aria-controls="faq6">Are uploaded images stored?</button></h3>
+          <div id="faq6" class="accordion-collapse collapse" data-bs-parent="#faqList"><div class="accordion-body">No. Your image is read by your own browser and is never sent to a server. It is released from memory when you remove it or close the page.</div></div>
+        </div>
+        <div class="accordion-item">
+          <h3 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq7" aria-expanded="false" aria-controls="faq7">Does it work on mobile?</button></h3>
+          <div id="faq7" class="accordion-collapse collapse" data-bs-parent="#faqList"><div class="accordion-body">Yes, in current versions of Chrome, Safari, Edge and Firefox. Large images take longer on a phone than on a computer.</div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ ABOUT + CONTACT ============ -->
+  <section class="section section-tint">
+    <div class="container">
+      <div class="row gy-5 gx-lg-5">
+        <div class="col-lg-7" id="about">
+          <h2>About us</h2>
+          <p>Textify OCR is a small, free tool for one common chore: getting words out of a picture and into a document.</p>
+          <p>We built it to run entirely in the browser. That keeps it free to operate, and it means a photo of a letter, an ID or a bank statement never has to pass through someone else's server just to be read.</p>
+        </div>
+        <div class="col-lg-5" id="contact">
+          <h2>Contact</h2>
+          <p>Found a problem or want another language added? Send us an email. Please don't attach private documents.</p>
+          <div class="d-flex flex-wrap gap-2">
+            <a class="btn btn-brand" data-contact-link href="mailto:hello@example.com"><i class="bi bi-envelope" aria-hidden="true"></i> <span data-contact-text>hello@example.com</span></a>
+            <button id="copyEmailBtn" class="btn btn-quiet" type="button">Copy address</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <aside class="ad-slot" data-ad-slot="footer" aria-label="Advertisement"></aside>
+</main>
+
+<!-- ============ FOOTER ============ -->
+<footer class="site-footer">
+  <div class="container">
+    <div class="footer-top">
+      <a class="brand" href="#home"><span class="brand-mark" aria-hidden="true"></span><span>Textify <b>OCR</b></span></a>
+      <nav aria-label="Footer">
+        <ul>
+          <li><a href="#about">About Us</a></li>
+          <li><a href="#privacy">Privacy Policy</a></li>
+          <li><a href="#terms">Terms and Conditions</a></li>
+          <li><a href="#disclaimer">Disclaimer</a></li>
+          <li><a href="#contact">Contact Us</a></li>
+        </ul>
+      </nav>
+    </div>
+    <p class="copyright">&copy; <span id="year">2026</span> Textify OCR. All rights reserved.</p>
+  </div>
+</footer>
+
+<!-- ============ LEGAL DIALOGS (opened by #privacy, #terms, #disclaimer) ============ -->
+<div class="modal fade" id="privacyModal" data-hash="privacy" tabindex="-1" aria-labelledby="privacyTitle" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-scrollable modal-lg"><div class="modal-content">
+    <div class="modal-header"><h2 class="modal-title" id="privacyTitle">Privacy Policy</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+    <div class="modal-body">
+      <h3>Your images and text</h3>
+      <p>Images you add are opened and read by your own browser. We do not receive, upload or store them, and we do not receive the text extracted from them. The working copy made for OCR is erased when processing ends. The preview is released when you remove or replace the image, or close the page.</p>
+      <h3>What is kept on your device</h3>
+      <p>We save one preference, light or dark mode, in your browser's local storage. The OCR engine keeps downloaded language data in your browser so it does not have to be fetched again. You can delete both by clearing this site's data. Extracted text is never saved there.</p>
+      <h3>Third-party services</h3>
+      <p>Fonts, styles, code libraries and language data are loaded from the jsDelivr content delivery network. Like any web server, it receives technical details such as your IP address and browser type. It does not receive your images or text. Our web host may keep similar standard access logs.</p>
+      <h3>Advertising</h3>
+      <p>If advertisements are shown, they are supplied by Google AdSense. Google and its partners may use cookies or similar technology to deliver and measure ads. You can manage personalised ads in your Google ad settings.</p>
+      <h3>Questions</h3>
+      <p>Write to <a data-contact-link href="mailto:hello@example.com"><span data-contact-text>hello@example.com</span></a>.</p>
+    </div></div></div>
+</div>
+
+<div class="modal fade" id="termsModal" data-hash="terms" tabindex="-1" aria-labelledby="termsTitle" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-scrollable modal-lg"><div class="modal-content">
+    <div class="modal-header"><h2 class="modal-title" id="termsTitle">Terms and Conditions</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+    <div class="modal-body">
+      <h3>Using the service</h3>
+      <p>You may use Textify OCR for personal or commercial work at no charge. By using the site you agree to these terms.</p>
+      <h3>Your content</h3>
+      <p>You keep all rights to your images and the text extracted from them. You are responsible for having permission to copy text from the images you process.</p>
+      <h3>Acceptable use</h3>
+      <p>Do not use the site to break the law, infringe other people's rights, or interfere with its operation.</p>
+      <h3>Availability and liability</h3>
+      <p>The service is provided as it is, without a guarantee of accuracy or availability. To the extent the law allows, we are not liable for losses arising from its use.</p>
+      <h3>Changes</h3>
+      <p>We may update the tools or these terms. The current version is always on this page.</p>
+    </div></div></div>
+</div>
+
+<div class="modal fade" id="disclaimerModal" data-hash="disclaimer" tabindex="-1" aria-labelledby="disclaimerTitle" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-scrollable modal-lg"><div class="modal-content">
+    <div class="modal-header"><h2 class="modal-title" id="disclaimerTitle">Disclaimer</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+    <div class="modal-body">
+      <p>OCR is automated and makes mistakes. Results depend on the sharpness, lighting, layout, font and language of your image. Similar characters, such as 0 and O or 1 and l, are easily confused.</p>
+      <p>Always compare the result with the original before relying on it, especially for names, amounts, dates, and medical, legal or financial information.</p>
+      <p>Textify OCR is an independent site. The OCR engine is the open-source Tesseract project, whose authors do not endorse this site.</p>
+    </div></div></div>
+</div>
+
+<!-- Notifications -->
+<div class="toast-container position-fixed bottom-0 end-0 p-3">
+  <div id="toast" class="toast" role="status" aria-live="polite" aria-atomic="true">
+    <div class="toast-body">
+      <i id="toastIcon" class="bi bi-check-circle-fill" aria-hidden="true"></i>
+      <span id="toastText"></span>
+      <button id="toastAction" class="btn btn-link btn-sm" type="button" hidden>Undo</button>
+      <button type="button" class="btn-close" data-bs-dismiss="toast" aria-label="Dismiss"></button>
+    </div>
+  </div>
+</div>
+</body>
+</html>
