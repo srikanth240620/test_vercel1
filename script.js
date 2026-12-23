@@ -20,7 +20,7 @@ const CONFIG = {
   },
 
   maxFileBytes: 10 * 1024 * 1024,
-  loadTimeoutMs: 120000    // give up if an engine or language download makes no progress for this long
+  readTimeoutMs: 90000     // give up if an image has produced nothing after this long
 };
 
 /* Loaded on demand, pinned to exact versions and checked against their hashes. */
@@ -64,6 +64,7 @@ if (activeAdSlots.length) root.dataset.ads = activeAdSlots.join(' ');
    3. Shared helpers
    ===================================================================== */
 const $ = (id) => document.getElementById(id);
+const setIcon = (svg, name) => svg.firstElementChild.setAttribute('href', `#i-${name}`);
 
 const pendingLibs = {};
 function loadLib(name) {
@@ -102,7 +103,7 @@ const graphemes = (() => {
 let toastUndo = null;
 function notify(message, { type = 'success', undo = null } = {}) {
   $('toastText').textContent = message;
-  $('toastIcon').className = `bi ${type === 'error' ? 'bi-exclamation-circle-fill' : type === 'info' ? 'bi-info-circle-fill' : 'bi-check-circle-fill'}`;
+  setIcon($('toastIcon'), { error: 'exclamation-circle-fill', info: 'info-circle-fill', success: 'check-circle-fill' }[type]);
   toastUndo = undo;
   $('toastAction').hidden = !undo;
   if (window.bootstrap) bootstrap.Toast.getOrCreateInstance($('toast'), { delay: undo ? 8000 : 4000 }).show();
@@ -157,7 +158,7 @@ function prepareCanvas(img) {
   const area = img.naturalWidth * img.naturalHeight;
   let scale = 1;
   if (area < 1.5e6) scale = Math.min(2.5, Math.sqrt(4e6 / area));
-  else if (area > 12e6) scale = Math.sqrt(12e6 / area);
+  else if (area > 5e6) scale = Math.sqrt(5e6 / area);     // more detail than this only costs time
 
   const canvas = document.createElement('canvas');
   canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
@@ -175,104 +176,289 @@ function releaseCanvas(canvas) {
   if (canvas) canvas.width = canvas.height = 0;
 }
 
-/* A test image in the chosen language, drawn locally and then read by the real engine. */
-const SAMPLES = {
-  eng: ['The library opens at nine', 'on weekdays. Please return', 'all books before Friday.'],
-  tam: ['நூலகம் காலை ஒன்பது', 'மணிக்கு திறக்கும்.', 'புத்தகங்களை திருப்பி தரவும்.'],
-  hin: ['पुस्तकालय सुबह नौ बजे', 'खुलता है। कृपया सभी', 'किताबें समय पर लौटाएं।'],
-  fra: ['La bibliothèque ouvre à neuf', 'heures en semaine. Merci de', 'rendre les livres à temps.'],
-  deu: ['Die Bücherei öffnet um neun', 'Uhr. Bitte geben Sie alle', 'Bücher pünktlich zurück.'],
-  spa: ['La biblioteca abre a las nueve', 'de la mañana. Por favor,', 'devuelva los libros a tiempo.']
-};
-
-function createSampleFile(lang) {
+/* A test image, drawn locally and then read by the real engine. */
+function createSampleFile() {
   const canvas = document.createElement('canvas');
   canvas.width = 1200;
-  canvas.height = 620;
+  canvas.height = 760;
   const ctx = canvas.getContext('2d');
   ctx.fillStyle = '#fbfaf5';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.fillStyle = '#1d1d26';
-  ctx.font = '64px Georgia, "Noto Serif Tamil", "Noto Serif Devanagari", "Nirmala UI", serif';
-  SAMPLES[lang].forEach((line, i) => ctx.fillText(line, 110, 200 + i * 130, 1000));
+  ctx.font = '62px Georgia, serif';
+  ['The library opens at nine', 'on weekdays. Please return', 'all books before Friday.', 'Late fee: 25.50 per week']
+    .forEach((line, i) => ctx.fillText(line, 110, 190 + i * 130, 1000));
   return new Promise((resolve) => canvas.toBlob((blob) => {
     releaseCanvas(canvas);
-    resolve(new File([blob], `sample-${lang}.png`, { type: 'image/png' }));
+    resolve(new File([blob], 'sample.png', { type: 'image/png' }));
   }, 'image/png'));
 }
 
 /* =====================================================================
-   5. OCR
+   5. OCR with automatic language detection
+
+   Every image is read as English first, on an engine that is already running.
+   High confidence means the text uses the Latin alphabet, and usually we are done.
+   Low confidence means another script: a separate script detector names it, and the
+   matching language data reads the image again.
    ===================================================================== */
-/* Maps the engine's separate stages onto one 0-100 scale: [matches, label, from, to] */
-const STAGES = [
-  [/loading tesseract core/, 'Loading the OCR engine…', 2, 12],
-  [/initializing tesseract/, 'Starting the OCR engine…', 12, 16],
-  [/load(ing|ed) language/, 'Loading language data…', 16, 34],
-  [/initializ(ing|ed) api/, 'Preparing the language…', 34, 40],
-  [/recognizing text/, 'Reading text…', 40, 100]
+// Tesseract's own "fast" data: smaller downloads and quicker reading than the default set.
+const LANG_DATA = 'https://cdn.jsdelivr.net/gh/tesseract-ocr/tessdata_fast@4.1.0';
+
+// code: [name shown to visitors, HTML language code]
+const LANGUAGES = {
+  eng: ['English', 'en'], tam: ['Tamil', 'ta'], hin: ['Hindi', 'hi'], tel: ['Telugu', 'te'],
+  kan: ['Kannada', 'kn'], mal: ['Malayalam', 'ml'], ben: ['Bengali', 'bn'], mar: ['Marathi', 'mr'],
+  guj: ['Gujarati', 'gu'], pan: ['Punjabi', 'pa'], ori: ['Odia', 'or'], urd: ['Urdu', 'ur'],
+  nep: ['Nepali', 'ne'], sin: ['Sinhala', 'si'], ara: ['Arabic', 'ar'], fas: ['Persian', 'fa'],
+  heb: ['Hebrew', 'he'], chi_sim: ['Chinese (Simplified)', 'zh-Hans'], chi_tra: ['Chinese (Traditional)', 'zh-Hant'],
+  jpn: ['Japanese', 'ja'], kor: ['Korean', 'ko'], tha: ['Thai', 'th'], vie: ['Vietnamese', 'vi'],
+  ind: ['Indonesian', 'id'], msa: ['Malay', 'ms'], fil: ['Filipino', 'fil'], mya: ['Burmese', 'my'],
+  khm: ['Khmer', 'km'], lao: ['Lao', 'lo'], fra: ['French', 'fr'], deu: ['German', 'de'],
+  spa: ['Spanish', 'es'], por: ['Portuguese', 'pt'], ita: ['Italian', 'it'], nld: ['Dutch', 'nl'],
+  pol: ['Polish', 'pl'], tur: ['Turkish', 'tr'], swe: ['Swedish', 'sv'], dan: ['Danish', 'da'],
+  nor: ['Norwegian', 'no'], fin: ['Finnish', 'fi'], ces: ['Czech', 'cs'], hun: ['Hungarian', 'hu'],
+  ron: ['Romanian', 'ro'], ell: ['Greek', 'el'], rus: ['Russian', 'ru'], ukr: ['Ukrainian', 'uk'],
+  kat: ['Georgian', 'ka'], hye: ['Armenian', 'hy'], amh: ['Amharic', 'am']
+};
+
+// Script detector name -> [language to load, letters that prove it was right]
+const SCRIPTS = {
+  Tamil: ['tam', /\p{Script=Tamil}/gu], Devanagari: ['hin', /\p{Script=Devanagari}/gu],
+  Telugu: ['tel', /\p{Script=Telugu}/gu], Kannada: ['kan', /\p{Script=Kannada}/gu],
+  Malayalam: ['mal', /\p{Script=Malayalam}/gu], Bengali: ['ben', /\p{Script=Bengali}/gu],
+  Gujarati: ['guj', /\p{Script=Gujarati}/gu], Gurmukhi: ['pan', /\p{Script=Gurmukhi}/gu],
+  Oriya: ['ori', /\p{Script=Oriya}/gu], Sinhala: ['sin', /\p{Script=Sinhala}/gu],
+  Arabic: ['ara', /\p{Script=Arabic}/gu], Hebrew: ['heb', /\p{Script=Hebrew}/gu],
+  Cyrillic: ['rus', /\p{Script=Cyrillic}/gu], Greek: ['ell', /\p{Script=Greek}/gu],
+  Thai: ['tha', /\p{Script=Thai}/gu], Han: ['chi_sim', /\p{Script=Han}/gu],
+  Japanese: ['jpn', /[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han}]/gu],
+  Hangul: ['kor', /\p{Script=Hangul}/gu], Korean: ['kor', /\p{Script=Hangul}/gu],
+  Myanmar: ['mya', /\p{Script=Myanmar}/gu], Khmer: ['khm', /\p{Script=Khmer}/gu],
+  Lao: ['lao', /\p{Script=Lao}/gu], Georgian: ['kat', /\p{Script=Georgian}/gu],
+  Armenian: ['hye', /\p{Script=Armenian}/gu], Ethiopic: ['amh', /\p{Script=Ethiopic}/gu]
+};
+// The detector often misses these on short text, so they are tried together when it has no answer.
+const FALLBACK_GROUPS = [
+  ['Bengali', 'Gujarati', 'Gurmukhi', 'Hangul', 'Arabic'],
+  ['Tamil', 'Telugu', 'Kannada', 'Malayalam']
 ];
 
-class OcrJob {
-  constructor(onProgress) {
-    this.onProgress = onProgress;
-    this.percent = 0;
-    this.stopped = new Promise((_, reject) => { this.abort = reject; });
-    this.stopped.catch(() => {});
-  }
+// Common short words (without accents) that tell Latin-alphabet languages apart.
+const COMMON_WORDS = Object.entries({
+  eng: 'the and of to is in for with that on are this be from your by at or as it you not we was have all',
+  fra: 'le la les des et est une un du pour que dans qui sur pas vous nous avec sont au aux ce cette par plus merci',
+  deu: 'der die das und ist nicht ein eine mit fur von zu den dem sie wir auf im sich auch werden bei oder bitte',
+  spa: 'el la los las de que y en un una por con para es del se su al como esta gracias mas pero',
+  por: 'o os as de que e em um uma por com para nao do da dos das no na se ao sao voce mais',
+  ita: 'il lo gli di che e in un una per con non del della dei sono al si come alla questo piu grazie',
+  nld: 'de het een en van is dat niet op te zijn voor met die aan er bij ook naar uw wij',
+  ind: 'yang dan di ini itu dengan untuk dari tidak pada adalah ke dalam akan kami anda atau juga',
+  tur: 've bir bu icin ile da de cok olarak daha ne gibi var olan ya sonra kadar',
+  pol: 'i w na z do sie nie to jest ze o jak po za od dla przez oraz lub',
+  swe: 'och att det i en som ar pa av for med den till inte om ett har de kan',
+  vie: 'va cua la co khong cho nguoi trong duoc mot cac voi nay da nhung den tai khi'
+}).map(([code, words]) => [code, new Set(words.split(' '))]);
 
-  cancel() { this.cancelled = true; this.abort(new Error('cancelled')); }
+function guessLatinLanguage(text) {
+  const words = text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').match(/\p{L}+/gu) ?? [];
+  if (words.length < 5) return 'eng';
+  const scored = COMMON_WORDS
+    .map(([code, set]) => [code, words.filter((w) => set.has(w)).length])
+    .sort((a, b) => b[1] - a[1]);
+  const english = scored.find(([code]) => code === 'eng')[1];
+  const [code, hits] = scored[0];
+  return hits >= 2 && hits > english * 1.3 && hits / words.length > 0.12 ? code : 'eng';
+}
 
-  log({ status = '', progress = 0 }) {
-    this.lastBeat = Date.now();
-    const stage = STAGES.find(([pattern]) => pattern.test(status));
-    if (!stage) return;
-    const [, label, from, to] = stage;
-    if (from === 40) this.reading = true;
-    this.percent = Math.max(this.percent, Math.round(from + (to - from) * progress));
-    this.onProgress(this.percent, label);
-  }
+function withTimeout(promise) {
+  let timer;
+  const limit = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new UserError('The reading data is taking too long to download. Check your connection and try again.')), CONFIG.readTimeoutMs);
+  });
+  return Promise.race([promise, limit]).finally(() => clearTimeout(timer));
+}
 
-  async run(canvas, languages) {
-    this.lastBeat = Date.now();
-    const watchdog = setInterval(() => {
-      if (!this.reading && Date.now() - this.lastBeat > CONFIG.loadTimeoutMs) {
-        this.abort(new UserError('The OCR engine or language data is taking too long to download. Check your connection and try again.'));
+const Ocr = {
+  workers: {},             // english, detector, other: started once and kept warm
+
+  /* createWorker() never settles if a download fails; its error callback is the only signal. */
+  start(name, languages, mode, options = {}) {
+    this.workers[name] ??= new Promise((resolve, reject) => {
+      loadLib('tesseract').then((Tesseract) => Tesseract.createWorker(languages, mode, {
+        langPath: LANG_DATA, gzip: false, errorHandler: reject, ...options
+      })).then(async (worker) => {
+        await worker.setParameters({ tessedit_pageseg_mode: '3' });
+        resolve(worker);
+      }).catch(reject);
+    }).catch((error) => {
+      delete this.workers[name];       // allow a retry
+      throw error;
+    });
+    return this.workers[name];
+  },
+  english() { return this.start('english', 'eng', 1); },
+  detector() { return this.start('detector', 'osd', 0, { legacyCore: true, legacyLang: true }); },
+
+  /* One extra engine is reused for every other language. Calls queue so they cannot mix. */
+  queue: Promise.resolve(),
+  otherLanguages: '',
+  read(languages, image) {
+    const key = languages.join('+');
+    const task = this.queue.then(async () => {
+      if (key === 'eng') return this.recognize(await this.english(), image);
+      const fresh = !this.workers.other;
+      const worker = await this.start('other', languages, 1);
+      if (!fresh && key !== this.otherLanguages) {
+        this.otherLanguages = '';
+        await worker.reinitialize(languages, 1);
       }
-    }, 2000);
+      // Automatic layout (3) breaks Korean lines apart, so Korean is read as one block (6).
+      await worker.setParameters({ tessedit_pageseg_mode: key === 'kor' ? '6' : '3' });
+      this.otherLanguages = key;
+      return this.recognize(worker, image);
+    });
+    this.queue = task.catch(() => {});
+    return task;
+  },
 
-    let workerPromise;
-    try {
-      const work = (async () => {
-        const Tesseract = await loadLib('tesseract');
-        if (this.cancelled) return '';
-        workerPromise = Tesseract.createWorker(languages, Tesseract.OEM.LSTM_ONLY, {
-          logger: (message) => this.log(message),
-          // createWorker() never settles if language data fails to load; this callback is the only signal.
-          errorHandler: (error) => this.abort(error instanceof Error ? error : new Error(String(error)))
-        });
-        const worker = await workerPromise;
-        if (this.cancelled) return '';
-        await worker.setParameters({ tessedit_pageseg_mode: Tesseract.PSM.AUTO });
-        if (this.cancelled) return '';
-        const { data } = await worker.recognize(canvas);
-        return data.text;
-      })();
-      work.catch(() => {});
-      return await Promise.race([work, this.stopped]);
-    } catch (error) {
-      if (this.cancelled || error instanceof UserError) throw error;
-      console.error(error);
-      throw new UserError(this.reading
-        ? 'The engine could not read this image. Try a smaller or clearer version.'
-        : 'The OCR engine or language data could not be loaded. Check your connection and try again.');
-    } finally {
-      clearInterval(watchdog);
-      // Ending the worker frees its memory, including its copy of the image.
-      workerPromise?.then((worker) => worker.terminate()).catch(() => {});
+  async recognize(worker, image) {
+    const { data } = await worker.recognize(image, {}, { text: true, blocks: true });
+    // Some models add invisible joiners after the Tamil pulli, which would break searching the text.
+    const text = data.text.replace(/\f/g, '').replace(/\u0bcd\u200c(?!\u0bb7)/g, '\u0bcd').trim();
+    const words = (data.blocks ?? []).flatMap((b) => b.paragraphs.flatMap((p) => p.lines.flatMap((l) => l.words)));
+    const letters = (list) => list.reduce((sum, word) => sum + word.text.length, 0);
+    return {
+      text,
+      confidence: text ? data.confidence : 0,
+      sure: words.filter((word) => word.confidence >= 75),
+      doubtful: letters(words.filter((word) => word.confidence < 50)) / Math.max(1, letters(words))
+    };
+  },
+
+  async detect(image) {
+    try { return (await (await this.detector()).detect(image)).data; } catch { return null; }   // too little text
+  }
+};
+
+/* Hides words that were read confidently, so the script detector only sees the rest of a mixed page. */
+function maskWords(canvas, words) {
+  const out = document.createElement('canvas');
+  out.width = canvas.width;
+  out.height = canvas.height;
+  const ctx = out.getContext('2d');
+  ctx.drawImage(canvas, 0, 0);
+  ctx.fillStyle = '#fff';
+  for (const { bbox: b } of words) ctx.fillRect(b.x0 - 3, b.y0 - 3, b.x1 - b.x0 + 6, b.y1 - b.y0 + 6);
+  return out;
+}
+
+const toBlob = (canvas) => new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+
+function rotated(canvas, degrees) {
+  const out = document.createElement('canvas');
+  const sideways = degrees % 180 !== 0;
+  out.width = sideways ? canvas.height : canvas.width;
+  out.height = sideways ? canvas.width : canvas.height;
+  const ctx = out.getContext('2d');
+  ctx.translate(out.width / 2, out.height / 2);
+  ctx.rotate(degrees * Math.PI / 180);
+  ctx.drawImage(canvas, -canvas.width / 2, -canvas.height / 2);
+  return out;
+}
+
+/* Returns { text, language }. `chosen` skips detection, `hint` is tried first,
+   `onDraft` receives a usable early result while a better one is prepared. */
+async function readImage(img, { chosen, hint, onDraft, isStale }) {
+  let canvas = prepareCanvas(img);
+  try {
+    let image = await toBlob(canvas);
+    if (chosen) {
+      return { ...(await Ocr.read(dataFor(chosen), image)), language: chosen };
     }
+
+    const tryScript = async (name) => {
+      const [language, letters] = SCRIPTS[name];
+      const result = await Ocr.read(dataFor(language), image);
+      const share = (result.text.match(letters)?.length ?? 0) / Math.max(1, result.text.match(/[\p{L}\p{M}]/gu)?.length ?? 0);
+      return { ...result, language, share, good: result.confidence >= 75 && share > 0.15 };
+    };
+
+    if (hint) {
+      const result = await tryScript(hint);
+      if (result.good) return result;
+    }
+
+    const detecting = Ocr.detect(image);
+    let english = await Ocr.read(['eng'], image);
+    if (isStale()) return english;
+
+    const isDoubtful = (r) => r.confidence < 70 || r.doubtful > 0.15;
+    if (isDoubtful(english)) {
+      let found = await detecting;
+      if (isStale()) return english;
+
+      // Turn sideways or upside-down photos the right way up and read them again.
+      if (found?.orientation_degrees && found.orientation_confidence > 3) {
+        const upright = rotated(canvas, found.orientation_degrees);
+        releaseCanvas(canvas);
+        canvas = upright;
+        image = await toBlob(canvas);
+        english = await Ocr.read(['eng'], image);
+      }
+
+      // English mixed with another script: look again at only the words English could not explain.
+      const isMixed = english.sure.length > 2;
+      if (isMixed && isDoubtful(english) && (!SCRIPTS[found?.script])) {
+        const masked = maskWords(canvas, english.sure);
+        found = await Ocr.detect(await toBlob(masked));
+        releaseCanvas(masked);
+        if (isStale()) return english;
+      }
+
+      if (isDoubtful(english) && found?.script !== 'Latin') {
+        const attempts = [];
+        const detected = SCRIPTS[found?.script] ? found.script : null;
+        // With no detected script, fairly confident English is just a difficult English image.
+        if (!detected && (english.confidence >= 60 || !english.text)) return { ...english, language: 'eng' };
+
+        for (const name of new Set([detected, 'Devanagari'].filter(Boolean))) {
+          const result = await tryScript(name);
+          if (result.good || isStale()) return result;
+          attempts.push(result);
+        }
+        for (const group of FALLBACK_GROUPS) {
+          const mixed = await Ocr.read(group.map((name) => SCRIPTS[name][0]), image);
+          if (isStale()) return mixed;
+          const [winner] = group
+            .map((name) => [name, mixed.text.match(SCRIPTS[name][1])?.length ?? 0])
+            .sort((x, y) => y[1] - x[1]);
+          if (winner[1] < 4) continue;
+          const result = await tryScript(winner[0]);
+          if (result.good || isStale()) return result;
+          attempts.push(result);
+        }
+
+        const best = attempts.filter((a) => a.share > 0.15).sort((a, b) => b.confidence - a.confidence)[0];
+        if (best && best.confidence > english.confidence + 5) return best;
+      }
+    }
+
+    const language = guessLatinLanguage(english.text);
+    if (language !== 'eng') {
+      onDraft({ ...english, language });          // readable now; accents are corrected a moment later
+      const better = await Ocr.read([language], image);
+      if (better.confidence >= english.confidence - 8) return { ...better, language };
+    }
+    return { ...english, language: 'eng' };
+  } finally {
+    releaseCanvas(canvas);
   }
 }
+
+// These already know the Latin alphabet. Every other language is read together with English.
+const READS_LATIN = new Set('eng vie ind msa fil fra deu spa por ita nld pol tur swe dan nor fin ces hun ron chi_sim chi_tra jpn kor'.split(' '));
+const dataFor = (language) => (READS_LATIN.has(language) ? [language] : [language, 'eng']);
 
 /* =====================================================================
    6. Exports
@@ -315,7 +501,9 @@ function writePdfText(doc, text) {
   }
 }
 
-/* jsPDF cannot join Tamil or Devanagari letters correctly, so the browser draws
+const RIGHT_TO_LEFT = /[\u0590-\u08ff]/;
+
+/* jsPDF cannot shape Tamil, Hindi, Arabic and similar scripts, so the browser draws
    those pages and they go into the PDF as images. */
 function writePdfImages(doc, text) {
   const pageWidth = doc.internal.pageSize.getWidth();
@@ -329,13 +517,18 @@ function writePdfImages(doc, text) {
   ctx.scale(scale, scale);
   ctx.font = '12px "Noto Sans Tamil", "Noto Sans Devanagari", "Nirmala UI", "Tamil Sangam MN", "Kohinoor Devanagari", Arial, sans-serif';
 
+  const rtl = RIGHT_TO_LEFT.test(text);
+  ctx.direction = rtl ? 'rtl' : 'ltr';
+  ctx.textAlign = 'start';
+  const x = rtl ? pageWidth - PDF_MARGIN : PDF_MARGIN;
+
   const lines = wrapForCanvas(ctx, text, pageWidth - PDF_MARGIN * 2);
   const perPage = Math.floor((pageHeight - PDF_MARGIN * 2) / leading);
   for (let start = 0; start < lines.length; start += perPage) {
     ctx.fillStyle = '#fff';
     ctx.fillRect(0, 0, pageWidth, pageHeight);
     ctx.fillStyle = '#111';
-    lines.slice(start, start + perPage).forEach((line, i) => ctx.fillText(line, PDF_MARGIN, PDF_MARGIN + 12 + i * leading));
+    lines.slice(start, start + perPage).forEach((line, i) => ctx.fillText(line, x, PDF_MARGIN + 12 + i * leading));
     if (start) doc.addPage();
     doc.addImage(canvas.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, pageWidth, pageHeight);
   }
@@ -372,7 +565,8 @@ async function buildDocx(text) {
     sections: [{
       children: safe.split('\n').map((line) => new Paragraph({
         spacing: { after: 80 },
-        children: [new TextRun({ text: line, font, size: 23 })]
+        bidirectional: RIGHT_TO_LEFT.test(line),
+        children: [new TextRun({ text: line, font, size: 23, rightToLeft: RIGHT_TO_LEFT.test(line) })]
       }))
     }]
   }));
@@ -382,12 +576,12 @@ async function buildDocx(text) {
    7. Page behaviour
    ===================================================================== */
 const PRESETS = {
-  image:      { title: 'Image to Text', accept: EXTENSIONS },
-  jpg:        { title: 'JPG to Text', accept: ['jpg', 'jpeg'] },
-  png:        { title: 'PNG to Text', accept: ['png'] },
-  screenshot: { title: 'Screenshot to Text', accept: EXTENSIONS, note: 'Copy a screenshot, then paste it here with Ctrl+V or ⌘V. You can also add a saved one.' },
-  tamil:      { title: 'Tamil Image to Text', accept: EXTENSIONS, lang: 'tam' },
-  hindi:      { title: 'Hindi Image to Text', accept: EXTENSIONS, lang: 'hin' }
+  image:      { title: 'Drop your image here', accept: EXTENSIONS },
+  jpg:        { title: 'Drop your JPG here', accept: ['jpg', 'jpeg'] },
+  png:        { title: 'Drop your PNG here', accept: ['png'] },
+  screenshot: { title: 'Paste your screenshot with Ctrl+V or ⌘V', accept: EXTENSIONS },
+  tamil:      { title: 'Drop your Tamil image here', accept: EXTENSIONS, hint: 'Tamil' },
+  hindi:      { title: 'Drop your Hindi image here', accept: EXTENSIONS, hint: 'Devanagari' }
 };
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -408,7 +602,7 @@ function initTheme() {
   const render = () => {
     const dark = root.dataset.bsTheme === 'dark';
     button.setAttribute('aria-label', dark ? 'Switch to light mode' : 'Switch to dark mode');
-    button.firstElementChild.className = `bi ${dark ? 'bi-sun' : 'bi-moon-stars'}`;
+    setIcon(button.firstElementChild, dark ? 'sun' : 'moon-stars');
     document.querySelector('meta[name="theme-color"]').content = dark ? '#0e1021' : '#ffffff';
   };
   button.addEventListener('click', () => {
@@ -456,13 +650,25 @@ function initConverter() {
   const output = $('output');
   const language = $('langSelect');
   const previewImg = $('previewImg');
-  const sourcePane = document.querySelector('.pane-source');
+  const tool = $('tool');
   const exportButtons = ['copyBtn', 'txtBtn', 'pdfBtn', 'docxBtn', 'clearBtn'].map($);
 
   let current = null;       // { file, url }
-  let job = null;           // running OcrJob
-  let loadToken = 0;        // lets the newest file win if two are added quickly
+  let hint = null;          // script suggested by the tool card that was clicked
+  let turn = 0;             // increases with every image or language change; older work is ignored
   let resultName = 'extracted-text';
+
+  /* ----- start the engine before it is needed ----- */
+  const saveData = navigator.connection?.saveData;
+  const warmEnglish = () => Ocr.english().catch(() => {});
+  const warmAll = () => { warmEnglish(); Ocr.detector().catch(() => {}); };
+  if (!saveData) {
+    const whenIdle = window.requestIdleCallback ?? ((fn) => setTimeout(fn, 300));
+    if (document.readyState === 'complete') whenIdle(warmEnglish);
+    else addEventListener('load', () => whenIdle(warmEnglish));
+  }
+  // Moving to the upload box, or opening the file picker, gives time to load the script detector too.
+  ['pointerenter', 'focusin', 'touchstart'].forEach((type) => tool.addEventListener(type, warmAll, { once: true, passive: true }));
 
   /* ----- messages ----- */
   const showError = (message) => {
@@ -473,14 +679,26 @@ function initConverter() {
   const messageFor = (error) => {
     if (error instanceof UserError) return error.message;
     console.error(error);
-    return 'Something went wrong. Please try again.';
+    return 'The reading engine could not be loaded. Check your connection and try again.';
   };
+
+  /* ----- language list: automatic unless the visitor overrides it ----- */
+  const auto = new Option('Detect automatically', '');
+  language.append(auto, ...Object.entries(LANGUAGES)
+    .map(([code, [name]]) => new Option(name, code))
+    .sort((a, b) => a.text.localeCompare(b.text)));
+  language.value = '';
+  language.addEventListener('change', () => {
+    auto.text = 'Detect automatically';
+    extract();
+  });
 
   /* ----- choosing an image ----- */
   async function setFile(file) {
-    if (!file || job) return;
+    if (!file) return;
+    warmAll();
     clearError();
-    const token = ++loadToken;
+    const mine = ++turn;
     let url;
     try {
       await validateFile(file);
@@ -490,33 +708,33 @@ function initConverter() {
       try { await probe.decode(); } catch {
         throw new UserError('That image is damaged or cannot be opened. Try saving it again in another format.');
       }
-      if (token !== loadToken) { URL.revokeObjectURL(url); return; }
+      if (mine !== turn) { URL.revokeObjectURL(url); return; }
 
       if (current) URL.revokeObjectURL(current.url);
       current = { file, url };
       previewImg.src = url;
-      $('fileName').textContent = file.name;
-      $('fileName').title = file.name;
+      $('fileName').textContent = $('fileName').title = file.name;
       $('fileInfo').textContent = `${formatBytes(file.size)}, ${probe.naturalWidth} × ${probe.naturalHeight} pixels`;
       $('dropzone').hidden = true;
-      $('previewPanel').hidden = false;
-      $('extractBtn').disabled = false;
-      $('extractBtn').focus({ preventScroll: true });
-      loadLib('tesseract').catch(() => {});      // get a head start; errors surface on Extract
+      $('workspace').hidden = false;
+      language.value = '';
+      auto.text = 'Detect automatically';
+      await extract(probe);
     } catch (error) {
-      if (url) URL.revokeObjectURL(url);
-      if (token === loadToken) showError(messageFor(error));
+      if (url && current?.url !== url) URL.revokeObjectURL(url);
+      if (mine === turn) showError(messageFor(error));
     }
   }
 
   function removeFile() {
-    loadToken++;
+    turn++;
     if (current) URL.revokeObjectURL(current.url);
     current = null;
     previewImg.removeAttribute('src');
-    $('previewPanel').hidden = true;
+    output.value = '';
+    updateCounts();
+    $('workspace').hidden = true;
     $('dropzone').hidden = false;
-    $('extractBtn').disabled = true;
     clearError();
     $('browseBtn').focus({ preventScroll: true });
   }
@@ -530,23 +748,23 @@ function initConverter() {
   $('replaceBtn').addEventListener('click', browse);
   $('removeBtn').addEventListener('click', removeFile);
   $('dropzone').addEventListener('click', (event) => { if (!event.target.closest('button')) browse(); });
-  $('sampleBtn').addEventListener('click', async () => setFile(await createSampleFile(language.value)));
+  $('sampleBtn').addEventListener('click', async () => setFile(await createSampleFile()));
 
   /* Drag and drop. Dropping a file anywhere else must not make the browser leave the page. */
   const carriesFiles = (event) => [...(event.dataTransfer?.types ?? [])].includes('Files');
   addEventListener('dragover', (event) => {
     if (!carriesFiles(event)) return;
     event.preventDefault();
-    const inside = sourcePane.contains(event.target) && !job;
+    const inside = tool.contains(event.target);
     event.dataTransfer.dropEffect = inside ? 'copy' : 'none';
-    sourcePane.classList.toggle('is-dragging', inside);
+    tool.classList.toggle('is-dragging', inside);
   });
-  addEventListener('dragleave', (event) => { if (!event.relatedTarget) sourcePane.classList.remove('is-dragging'); });
+  addEventListener('dragleave', (event) => { if (!event.relatedTarget) tool.classList.remove('is-dragging'); });
   addEventListener('drop', (event) => {
     if (!carriesFiles(event)) return;
     event.preventDefault();
-    sourcePane.classList.remove('is-dragging');
-    if (!sourcePane.contains(event.target)) return;
+    tool.classList.remove('is-dragging');
+    if (!tool.contains(event.target)) return;
     const files = event.dataTransfer.files;
     if (files.length > 1) notify('One image at a time, so the first one was used', { type: 'info' });
     setFile(files[0]);
@@ -557,74 +775,57 @@ function initConverter() {
     if (!file) return;                           // ordinary text paste
     event.preventDefault();
     setFile(file);
-    $('tool').scrollIntoView();
+    tool.scrollIntoView();
   });
 
-  /* ----- language and presets ----- */
-  const updateLanguage = () => { $('mixedRow').hidden = !['tam', 'hin'].includes(language.value); };
-  language.addEventListener('change', updateLanguage);
-  updateLanguage();                              // browsers may restore an earlier choice
-
-  const defaultNote = $('toolSubtitle').textContent;
   document.querySelectorAll('[data-preset]').forEach((link) => link.addEventListener('click', () => {
     const preset = PRESETS[link.dataset.preset];
-    $('toolTitle').textContent = preset.title;
-    $('toolSubtitle').textContent = preset.note ?? defaultNote;
+    if (current) removeFile();
+    $('dropTitle').textContent = preset.title;
     input.accept = preset.accept.map((ext) => `.${ext}`).join(',');
-    if (preset.lang && !job) { language.value = preset.lang; updateLanguage(); }
+    hint = preset.hint ?? null;
   }));
 
-  /* ----- extraction ----- */
-  function setBusy(busy) {
-    ['replaceBtn', 'removeBtn', 'langSelect', 'mixedEnglish'].forEach((id) => { $(id).disabled = busy; });
-    $('extractBtn').disabled = busy || !current;
-    $('extractSpinner').hidden = !busy;
-    $('extractLabel').textContent = busy ? 'Extracting…' : 'Extract Text';
-    $('progressPanel').hidden = !busy;
-    sourcePane.setAttribute('aria-busy', busy);
-  }
-
-  function showProgress(percent, label) {
-    if ($('statusText').textContent !== label) $('statusText').textContent = label;
-    $('progressPct').textContent = `${percent}%`;
-    $('progressBar').setAttribute('aria-valuenow', percent);
-    $('progressBar').firstElementChild.style.width = `${percent}%`;
-  }
-
-  async function extract() {
-    if (!current || job) return;
+  /* ----- extraction: runs by itself for each image and each language change ----- */
+  async function extract(img = previewImg) {
+    if (!current) return;
+    const mine = ++turn;
+    const isStale = () => mine !== turn;
+    const chosen = language.value;
+    let edited = false;
+    const markEdited = () => { edited = true; };
     clearError();
-    const lang = language.value;
-    const withEnglish = !$('mixedRow').hidden && $('mixedEnglish').checked;
-    const name = current.file.name.replace(/\.[^.]+$/, '') || 'image';
-    let canvas;
-    job = new OcrJob(showProgress);
-    setBusy(true);
-    showProgress(0, 'Preparing your image…');
-    try {
-      canvas = prepareCanvas(previewImg);
-      const raw = await job.run(canvas, withEnglish ? [lang, 'eng'] : [lang]);
-      // The Tamil model adds invisible joiners after the pulli, which would break searching the text.
-      const text = raw.replace(/\f/g, '').replace(/\u0bcd\u200c(?!\u0bb7)/g, '\u0bcd').trim();
-      if (!text) throw new UserError('No text was found. Check that the right language is selected, or try a sharper, closer image.');
-      output.value = text;
-      output.lang = { eng: 'en', tam: 'ta', hin: 'hi', fra: 'fr', deu: 'de', spa: 'es' }[lang];
+    output.value = '';
+    updateCounts();
+    output.placeholder = 'Reading your image…';
+    $('statusText').textContent = '';
+    const slow = setTimeout(() => { if (!isStale()) output.placeholder = 'Reading your image… Downloading reading data. This happens only the first time.'; }, 3500);
+
+    const show = (result) => {
+      output.value = result.text;
+      output.lang = LANGUAGES[result.language][1];
       output.scrollTop = 0;
-      resultName = `${name}-text`;
+      if (!chosen) auto.text = `Automatic: ${LANGUAGES[result.language][0]}`;
+      resultName = `${current.file.name.replace(/\.[^.]+$/, '') || 'image'}-text`;
       updateCounts();
-      notify('Text extracted. Check it against your image.');
-      if (matchMedia('(max-width: 991.98px)').matches) document.querySelector('.pane-result').scrollIntoView();
+    };
+    output.addEventListener('input', markEdited);
+    try {
+      const result = await withTimeout(readImage(img, {
+        chosen, hint, isStale, onDraft: (draft) => { if (!isStale()) show(draft); }
+      }));
+      if (isStale()) return;
+      if (!result.text) throw new UserError('No text was found in this image. Try a sharper or closer picture.');
+      if (!edited) show(result);
+      $('statusText').textContent = result.confidence < 65 ? 'Hard to read. Please check the text.' : 'Text ready';
     } catch (error) {
-      if (job.cancelled) notify('Extraction cancelled', { type: 'info' });
-      else showError(messageFor(error));
+      if (!isStale()) showError(messageFor(error));
     } finally {
-      releaseCanvas(canvas);
-      job = null;
-      setBusy(false);
+      clearTimeout(slow);
+      output.removeEventListener('input', markEdited);
+      if (!isStale()) output.placeholder = 'No text yet';
     }
   }
-  $('extractBtn').addEventListener('click', extract);
-  $('cancelBtn').addEventListener('click', () => job?.cancel());
 
   /* ----- result ----- */
   function updateCounts() {

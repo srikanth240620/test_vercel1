@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://testvercel1-umber.vercel.app/sitemap.xml
